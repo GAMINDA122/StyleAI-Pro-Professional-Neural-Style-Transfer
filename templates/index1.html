@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Style Transfer ✨</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease-in-out infinite;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 30px;
+        }
+
+        .upload-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        .upload-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .upload-card:hover::before {
+            left: 100%;
+        }
+
+        .upload-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .upload-area:hover {
+            border-color: #4ecdc4;
+            background: rgba(78, 205, 196, 0.1);
+        }
+
+        .upload-area.dragover {
+            border-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.7;
+        }
+
+        .upload-text {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preview-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .remove-btn {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(255, 71, 87, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .remove-btn:hover {
+            background: #ff3742;
+            transform: scale(1.1);
+        }
+
+        .filename {
+            margin-top: 10px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        .change-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 8px 16px;
+            color: white;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .change-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .generate-btn {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            animation: pulse 2s infinite;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            animation: none;
+        }
+
+        .result-section {
+            margin-top: 40px;
+            text-align: center;
+            animation: fadeInUp 1s ease-out 0.6s both;
+        }
+
+        .progress-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px auto;
+            display: none;
+            max-width: 600px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .progress-text {
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .result-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .result-image {
+            max-width: 100%;
+            max-height: 600px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            margin: 20px 0;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .download-btn, .clear-btn {
+            padding: 12px 30px;
+            border-radius: 50px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            border: none;
+        }
+
+        .download-btn {
+            background: linear-gradient(45deg, #4ecdc4, #45b7d1);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(78, 205, 196, 0.3);
+        }
+
+        .clear-btn {
+            background: linear-gradient(45deg, #ff6b6b, #e74c3c);
+        }
+
+        .clear-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(231, 76, 60, 0.3);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #4ecdc4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .error-message {
+            background: rgba(255, 107, 107, 0.9);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 20px auto;
+            display: none;
+            max-width: 600px;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .upload-section {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .title {
+                font-size: 2.5rem;
+            }
+            
+            .upload-card {
+                padding: 20px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <header class="header">
+            <h1 class="title">Neural Style Transfer</h1>
+            <p class="subtitle">Transform your photos with AI-powered artistic styles ✨</p>
+        </header>
+
+        <section class="upload-section">
+            <div class="upload-card">
+                <h2 class="card-title">📸 Content Image</h2>
+                <div class="upload-area" id="contentUpload">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">Click to upload your photo</div>
+                    <div class="upload-subtext">JPG, PNG up to 10MB</div>
+                </div>
+                <input type="file" id="contentInput" class="file-input" accept="image/*">
+            </div>
+
+            <div class="upload-card">
+                <h2 class="card-title">🎨 Style Image</h2>
+                <div class="upload-area" id="styleUpload">
+                    <div class="upload-icon">🖼️</div>
+                    <div class="upload-text">Click to upload style reference</div>
+                    <div class="upload-subtext">JPG, PNG up to 10MB</div>
+                </div>
+                <input type="file" id="styleInput" class="file-input" accept="image/*">
+            </div>
+        </section>
+
+        <button class="generate-btn" id="generateBtn" disabled>
+            ✨ Generate Styled Image
+        </button>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <section class="result-section">
+            <div class="progress-container" id="progressContainer">
+                <div class="loading-spinner"></div>
+                <div class="progress-text" id="progressText">Processing your masterpiece...</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+            
+            <div class="result-container" id="resultContainer">
+                <img class="result-image" id="resultImage" alt="Generated result">
+                <div class="action-buttons">
+                    <a class="download-btn" id="downloadBtn" style="display: none;">
+                        💾 Download Result
+                    </a>
+                    <button class="clear-btn" id="clearBtn">
+                        🗑️ Clear Results
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Global variables
+        let contentFile = null;
+        let styleFile = null;
+        let currentTransferId = null;
+        let pollInterval = null;
+
+        // Initialize the application
+        function initializeApp() {
+            setupFileInputs();
+            setupUploadAreas();
+            setupDragAndDrop();
+            setupButtons();
+        }
+
+        // Setup file input change handlers
+        function setupFileInputs() {
+            document.getElementById('contentInput').addEventListener('change', function(e) {
+                if (e.target.files[0]) {
+                    processFile(e.target.files[0], 'content');
+                }
+            });
+
+            document.getElementById('styleInput').addEventListener('change', function(e) {
+                if (e.target.files[0]) {
+                    processFile(e.target.files[0], 'style');
+                }
+            });
+        }
+
+        // Setup upload area click handlers
+        function setupUploadAreas() {
+            document.getElementById('contentUpload').addEventListener('click', function() {
+                document.getElementById('contentInput').click();
+            });
+
+            document.getElementById('styleUpload').addEventListener('click', function() {
+                document.getElementById('styleInput').click();
+            });
+        }
+
+        // Setup drag and drop functionality
+        function setupDragAndDrop() {
+            const uploadAreas = [
+                { element: document.getElementById('contentUpload'), type: 'content' },
+                { element: document.getElementById('styleUpload'), type: 'style' }
+            ];
+
+            uploadAreas.forEach(({ element, type }) => {
+                element.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('dragover');
+                });
+
+                element.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('dragover');
+                });
+
+                element.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('dragover');
+                    
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        processFile(files[0], type);
+                    }
+                });
+            });
+        }
+
+        // Setup button handlers
+        function setupButtons() {
+            document.getElementById('generateBtn').addEventListener('click', generateImage);
+            document.getElementById('clearBtn').addEventListener('click', clearResults);
+        }
+
+        // Process uploaded file
+        function processFile(file, type) {
+            // Validate file
+            if (!validateFile(file)) {
+                return;
+            }
+
+            // Read file and display preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                displayImagePreview(e.target.result, file.name, type);
+                
+                // Store file reference
+                if (type === 'content') {
+                    contentFile = file;
+                } else {
+                    styleFile = file;
+                }
+                
+                updateGenerateButton();
+            };
+            
+            reader.onerror = function() {
+                showError('Error reading file. Please try again.');
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        // Validate uploaded file
+        function validateFile(file) {
+            // Check file size (10MB limit)
+            if (file.size > 10 * 1024 * 1024) {
+                showError('File size must be less than 10MB');
+                return false;
+            }
+
+            // Check file type
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp'];
+            if (!allowedTypes.includes(file.type)) {
+                showError('Please select a valid image file (JPG, PNG, GIF, BMP)');
+                return false;
+            }
+
+            return true;
+        }
+
+        // Display image preview with controls
+        function displayImagePreview(imageSrc, fileName, type) {
+            const uploadArea = document.getElementById(type + 'Upload');
+            
+            // Clear existing content
+            uploadArea.innerHTML = '';
+            uploadArea.style.cursor = 'default';
+            
+            // Create preview container
+            const previewContainer = document.createElement('div');
+            previewContainer.className = 'preview-container';
+            
+            // Create image element
+            const img = document.createElement('img');
+            img.src = imageSrc;
+            img.className = 'preview-image';
+            img.alt = type + ' preview';
+            
+            // Create remove button
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'remove-btn';
+            removeBtn.innerHTML = '×';
+            removeBtn.title = 'Remove image';
+            removeBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                removeImage(type);
+            });
+            
+            // Create filename display
+            const fileNameDiv = document.createElement('div');
+            fileNameDiv.className = 'filename';
+            fileNameDiv.textContent = fileName;
+            
+            // Create change button
+            const changeBtn = document.createElement('button');
+            changeBtn.className = 'change-btn';
+            changeBtn.innerHTML = '📷 Change Image';
+            changeBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                document.getElementById(type + 'Input').click();
+            });
+            
+            // Assemble preview
+            previewContainer.appendChild(img);
+            previewContainer.appendChild(removeBtn);
+            uploadArea.appendChild(previewContainer);
+            uploadArea.appendChild(fileNameDiv);
+            uploadArea.appendChild(changeBtn);
+        }
+
+        // Remove image and restore upload area
+        function removeImage(type) {
+            // Clear file reference
+            if (type === 'content') {
+                contentFile = null;
+            } else {
+                styleFile = null;
+            }
+            
+            // Clear file input
+            document.getElementById(type + 'Input').value = '';
+            
+            // Restore upload area
+            const uploadArea = document.getElementById(type + 'Upload');
+            const icon = type === 'content' ? '📷' : '🖼️';
+            const text = type === 'content' ? 'Click to upload your photo' : 'Click to upload style reference';
+            
+            uploadArea.innerHTML = `
+                <div class="upload-icon">${icon}</div>
+                <div class="upload-text">${text}</div>
+                <div class="upload-subtext">JPG, PNG up to 10MB</div>
+            `;
+            uploadArea.style.cursor = 'pointer';
+            
+            updateGenerateButton();
+        }
+
+        // Update generate button state
+        function updateGenerateButton() {
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = !(contentFile && styleFile);
+        }
+
+        // Generate styled image
+        async function generateImage() {
+            if (!contentFile || !styleFile) return;
+
+            const formData = new FormData();
+            formData.append('content_image', contentFile);
+            formData.append('style_image', styleFile);
+
+            try {
+                // Show progress
+                showProgress();
+                document.getElementById('generateBtn').disabled = true;
+
+                // Simulate API call (replace with actual endpoint)
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                currentTransferId = data.transfer_id;
+                startPolling();
+
+            } catch (error) {
+                console.error('Upload error:', error);
+                showError('Upload failed: ' + error.message);
+                hideProgress();
+                document.getElementById('generateBtn').disabled = false;
+            }
+        }
+
+        // Show progress container
+        function showProgress() {
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        // Hide progress container
+        function hideProgress() {
+            document.getElementById('progressContainer').style.display = 'none';
+        }
+
+        // Start polling for results
+        function startPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+            }
+            
+            pollInterval = setInterval(checkProgress, 2000);
+            checkProgress(); // Initial call
+        }
+
+        // Check processing progress
+        async function checkProgress() {
+            if (!currentTransferId) return;
+
+            try {
+                const response = await fetch(`/status/${currentTransferId}`);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Transfer not found. Please try again.');
+                    }
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                // Update progress bar
+                const progressPercent = Math.min(data.progress || 0, 100);
+                document.getElementById('progressFill').style.width = progressPercent + '%';
+                
+                // Update status text
+                let statusText = 'Processing your masterpiece...';
+                if (data.status === 'queued') {
+                    statusText = 'Queued for processing...';
+                } else if (data.status === 'processing') {
+                    statusText = `Creating your styled image... ${progressPercent}%`;
+                } else if (data.status === 'completed') {
+                    statusText = 'Complete! 🎉';
+                }
+                
+                document.getElementById('progressText').textContent = statusText;
+
+                // Handle completion
+                if (data.status === 'completed') {
+                    stopPolling();
+                    showResult();
+                } else if (data.status === 'error') {
+                    throw new Error(data.error || 'Processing failed');
+                }
+
+            } catch (error) {
+                console.error('Polling error:', error);
+                showError('Error: ' + error.message);
+                hideProgress();
+                document.getElementById('generateBtn').disabled = false;
+                stopPolling();
+            }
+        }
+
+        // Stop polling
+        function stopPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+        }
+
+        // Show result
+        function showResult() {
+            hideProgress();
+            
+            const resultImg = document.getElementById('resultImage');
+            const resultContainer = document.getElementById('resultContainer');
+            const downloadBtn = document.getElementById('downloadBtn');
+            
+            // Set result image source
+            resultImg.src = `/result/${currentTransferId}?t=${Date.now()}`;
+            
+            // Setup download button
+            downloadBtn.href = `/result/${currentTransferId}`;
+            downloadBtn.download = 'styled_image.jpg';
+            downloadBtn.style.display = 'inline-block';
+            
+            // Show result container
+            resultContainer.style.display = 'flex';
+            
+            // Re-enable generate button
+            document.getElementById('generateBtn').disabled = false;
+        }
+
+        // Clear results
+        function clearResults() {
+            stopPolling();
+            currentTransferId = null;
+            
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('progressContainer').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            
+            document.getElementById('generateBtn').disabled = false;
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            stopPolling();
+        });
+
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98f6b00036c1fe08',t:'MTc2MDYwODU5OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
